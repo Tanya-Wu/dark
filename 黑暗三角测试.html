@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>马基雅维利黑暗三角D因子测试 - 哪吒2特别版</title>
+    <!-- 引入 ECharts -->
+    <script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #d32f2f; /* 哪吒红 */
+            --bg-color: #f5f7fa;      /* 浅灰背景 */
+            --text-color: #333333;    /* 深色文字 */
+            --card-bg: #ffffff;       /* 白色卡片 */
+            --shadow: 0 8px 30px rgba(0,0,0,0.05); /* 更有质感的阴影 */
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            overflow-x: hidden; /* 防止横向滚动 */
+        }
+
+        /* 悬浮窗水印 - 修正为右下角半透明胶囊样式 */
+        .watermark-float {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: rgba(0, 0, 0, 0.5);
+            color: rgba(255, 255, 255, 0.9);
+            padding: 8px 16px;
+            border-radius: 30px;
+            font-size: 12px;
+            z-index: 9999;
+            pointer-events: none; /* 让点击穿透，不影响操作 */
+            backdrop-filter: blur(5px);
+            user-select: none;
+            letter-spacing: 1px;
+        }
+
+        .container {
+            max-width: 700px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* 欢迎页 */
+        #welcome-screen {
+            text-align: center;
+            background: var(--card-bg);
+            padding: 60px 40px;
+            border-radius: 24px;
+            box-shadow: var(--shadow);
+            margin-top: 5vh;
+        }
+
+        h1 {
+            font-size: 2.4em;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+            font-weight: 800;
+        }
+
+        .subtitle {
+            font-size: 1.1em;
+            color: #666;
+            margin-bottom: 40px;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #d32f2f, #b71c1c);
+            color: white;
+            border: none;
+            padding: 16px 50px;
+            font-size: 1.1em;
+            cursor: pointer;
+            border-radius: 50px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(211, 47, 47, 0.3);
+            font-weight: bold;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(211, 47, 47, 0.4);
+        }
+
+        /* 答题页 */
+        #quiz-screen {
+            display: none;
+        }
+
+        .progress-outer {
+            margin-bottom: 25px;
+            background-color: #e0e0e0;
+            border-radius: 10px;
+            height: 6px;
+            overflow: hidden;
+        }
+
+        .progress-inner {
+            height: 100%;
+            background-color: var(--primary-color);
+            width: 0%;
+            transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .question-card {
+            background-color: var(--card-bg);
+            padding: 40px;
+            border-radius: 24px;
+            box-shadow: var(--shadow);
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .question-meta {
+            color: #aaa;
+            font-size: 0.9em;
+            margin-bottom: 20px;
+            font-weight: 500;
+            letter-spacing: 1px;
+        }
+
+        .question-text {
+            font-size: 1.4em;
+            font-weight: bold;
+            margin-bottom: 35px;
+            line-height: 1.5;
+            color: #2c3e50;
+            min-height: 3em; /* 保持高度稳定 */
+        }
+
+        /* 选项竖排 */
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option-btn {
+            width: 100%;
+            padding: 18px 25px;
+            background-color: #fff;
+            border: 2px solid #f0f0f0;
+            color: #555;
+            cursor: pointer;
+            border-radius: 16px;
+            font-size: 1em;
+            text-align: left;
+            transition: all 0.2s;
+            font-weight: 500;
+            position: relative;
+        }
+
+        .option-btn:hover {
+            border-color: var(--primary-color);
+            background-color: #fffbfb;
+            color: var(--primary-color);
+        }
+
+        .option-btn:active {
+            transform: scale(0.99);
+        }
+
+        /* 结果页 */
+        #result-screen {
+            display: none;
+        }
+
+        .result-card {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: var(--shadow);
+            text-align: center;
+        }
+
+        .score-circle {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            border: 8px solid var(--primary-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0 auto 30px auto;
+            font-size: 3.5em;
+            font-weight: 800;
+            color: var(--primary-color);
+            background-color: #fff;
+        }
+
+        .character-box {
+            background: linear-gradient(135deg, #fff5f5 0%, #ffffff 100%);
+            border-left: 6px solid var(--primary-color);
+            padding: 30px;
+            border-radius: 12px;
+            margin: 30px 0;
+            text-align: left;
+            box-shadow: 0 4px 15px rgba(211,47,47,0.05);
+        }
+
+        .character-name {
+            font-size: 1.6em;
+            color: #b71c1c;
+            font-weight: bold;
+            margin-bottom: 12px;
+        }
+
+        #radar-chart {
+            width: 100%;
+            height: 420px;
+            margin-top: 20px;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            font-size: 0.8em;
+            color: #bbb;
+        }
+
+        @media (max-width: 600px) {
+            .container { padding: 20px 15px; }
+            .question-card { padding: 25px; }
+            h1 { font-size: 1.8em; }
+            .score-circle { width: 120px; height: 120px; font-size: 2.8em; }
+            #radar-chart { height: 350px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 悬浮水印 -->
+    <div class="watermark-float">
+        小红书-心理栖息树原创 侵权必究
+    </div>
+
+    <div class="container">
+        <!-- 1. 首页 -->
+        <div id="welcome-screen">
+            <h1>黑暗三角 D因子测试</h1>
+            <p class="subtitle">深度解析你的潜意识 · 哪吒2角色映射版</p>
+            <p style="color: #777; line-height: 1.8; margin: 30px 0;">
+                本测试基于 Dark Factor 心理学模型，涵盖九大黑暗人格维度。<br>
+                我们将通过 <strong>60道</strong> 精选题，揭示你内心潜藏的能量。
+            </p>
+            <button class="btn" onclick="startQuiz()">开始潜入内心</button>
+        </div>
+
+        <!-- 2. 答题页 -->
+        <div id="quiz-screen">
+            <div class="progress-outer">
+                <div class="progress-inner" id="progress"></div>
+            </div>
+            
+            <div class="question-card">
+                <div class="question-meta">Question <span id="q-num">1</span> / 60</div>
+                <div class="question-text" id="q-text">题目内容加载中...</div>
+                
+                <div class="options">
+                    <button class="option-btn" onclick="answer(1)">1. 非常不同意</button>
+                    <button class="option-btn" onclick="answer(2)">2. 比较不同意</button>
+                    <button class="option-btn" onclick="answer(3)">3. 中立 / 不确定</button>
+                    <button class="option-btn" onclick="answer(4)">4. 比较同意</button>
+                    <button class="option-btn" onclick="answer(5)">5. 非常同意</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. 结果页 -->
+        <div id="result-screen">
+            <div class="result-card">
+                <h2 style="margin-top:0; color:#333;">测评报告</h2>
+                
+                <div style="text-align:center; color:#888; margin-bottom:10px; font-size:0.9em;">你的 D 因子指数</div>
+                <div class="score-circle" id="total-score">0.0</div>
+
+                <div class="character-box">
+                    <div class="character-name" id="char-name">分析中...</div>
+                    <div id="char-desc" style="line-height: 1.7; color: #555;">正在生成角色侧写...</div>
+                </div>
+
+                <h3 style="border-bottom: 1px solid #eee; padding-bottom:15px; margin-top:40px;">九大维度雷达图</h3>
+                <div id="radar-chart"></div>
+            </div>
+
+            <div class="footer">
+                &copy; 2025 心理栖息树 | 侵权必究
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 维度映射
+        const dimensionMap = {
+            greed: "贪婪",
+            egoism: "利己主义",
+            malevolence: "恶毒倾向",
+            self_centered: "自我中心",
+            sadism: "施虐倾向",
+            psychopathy: "精神变态",
+            entitlement: "心理权利",
+            narcissism: "自恋",
+            moral_disengagement: "道德推脱"
+        };
+
+        // 完整且不重复的60道题目列表
+        // 确保九大维度都有覆盖
+        const questions = [
+            // --- 贪婪 (Greed) ---
+            {t: "无论我已经拥有多少，我总是想要更多。", d: "greed"},
+            {t: "为了赚大钱，即使是稍微不道德的事我也愿意做。", d: "greed"},
+            {t: "展示我的财富和地位对我来说很重要。", d: "greed"},
+            {t: "只要能获利，我不介意走捷径。", d: "greed"},
+            {t: "如果能免费得到昂贵的东西，我会想尽办法去拿。", d: "greed"},
+            {t: "金钱是衡量人生成功与否的最重要标准。", d: "greed"},
+            {t: "看到别人拥有我没有的东西，我会感到很难受。", d: "greed"},
+
+            // --- 利己主义 (Egoism) ---
+            {t: "如果不符合我的利益，我很难去帮助别人。", d: "egoism"},
+            {t: "在做决定时，我首先考虑这对我有什么好处。", d: "egoism"},
+            {t: "为了保全自己，我可以牺牲团队的利益。", d: "egoism"},
+            {t: "人们说我很自私，但我认为这是生存智慧。", d: "egoism"},
+            {t: "与人交往主要是看对方能给我带来什么。", d: "egoism"},
+            {t: "我很难理解为什么有人会为了陌生人牺牲自己。", d: "egoism"},
+            {t: "如果我不照顾自己，没人会照顾我。", d: "egoism"},
+
+            // --- 恶毒倾向 (Malevolence) ---
+            {t: "如果有机会，我会报复那些曾经得罪我的人。", d: "malevolence"},
+            {t: "看着我不喜欢的人失败，我会感到一丝快意。", d: "malevolence"},
+            {t: "为了达到目的，伤害别人的感情是在所难免的。", d: "malevolence"},
+            {t: "我是一个记仇的人。", d: "malevolence"},
+            {t: "有时候我会故意给别人制造麻烦。", d: "malevolence"},
+            {t: "我认为这个世界是残酷的，所以我也必须残酷。", d: "malevolence"},
+            {t: "如果有人阻碍我，我会想办法把他移除。", d: "malevolence"},
+
+            // --- 自我中心 (Self-centeredness) ---
+            {t: "我经常打断别人的谈话，因为我觉得我的观点更重要。", d: "self_centered"},
+            {t: "如果事情不按我的意愿发展，我会非常生气。", d: "self_centered"},
+            {t: "我很难从别人的角度看问题。", d: "self_centered"},
+            {t: "我经常觉得自己是聚光灯下的焦点。", d: "self_centered"},
+            {t: "别人的困难对我来说通常很无聊。", d: "self_centered"},
+            {t: "我习惯让别人适应我的节奏。", d: "self_centered"},
+            {t: "我总是优先满足自己的欲望。", d: "self_centered"},
+
+            // --- 施虐倾向 (Sadism) ---
+            {t: "在网络或现实中，通过羞辱对手我能获得快感。", d: "sadism"},
+            {t: "我喜欢看那种充满暴力和血腥的电影。", d: "sadism"},
+            {t: "看到别人身体疼痛或跌倒，我有时会忍不住笑。", d: "sadism"},
+            {t: "控制和支配他人让我感到兴奋。", d: "sadism"},
+            {t: "为了开玩笑，有时候我会做得过火让人生气。", d: "sadism"},
+            {t: "有时候我会故意挑起事端来看热闹。", d: "sadism"},
+            {t: "我觉得有些人就是欠教训。", d: "sadism"},
+
+            // --- 精神变态 (Psychopathy) ---
+            {t: "我很少感到内疚或悔恨。", d: "psychopathy"},
+            {t: "我擅长控制自己的情绪，甚至假装情绪。", d: "psychopathy"},
+            {t: "我可以很冷静地看着别人痛苦而不受影响。", d: "psychopathy"},
+            {t: "为了得到我想要的，我可以冷静地撒谎。", d: "psychopathy"},
+            {t: "我不认为遵守社会规则有什么意义，只要不被抓到。", d: "psychopathy"},
+            {t: "我往往在危险的情况下比别人更冷静。", d: "psychopathy"},
+            {t: "很多情感（如爱、同情）对我来说只是为了社交表演。", d: "psychopathy"},
+
+            // --- 心理权利 (Entitlement) ---
+            {t: "我理应比其他人享受更好的待遇。", d: "entitlement"},
+            {t: "如果我没有得到我应得的尊重，我会很愤怒。", d: "entitlement"},
+            {t: "我认为我的天赋和能力远超常人。", d: "entitlement"},
+            {t: "排队这种事不应该发生在我身上。", d: "entitlement"},
+            {t: "我经常觉得别人亏欠我。", d: "entitlement"},
+            {t: "这世界本来就是不公平的，所以我争取特权没错。", d: "entitlement"},
+
+            // --- 自恋 (Narcissism) ---
+            {t: "我喜欢被人崇拜和赞美。", d: "narcissism"},
+            {t: "我花很多时间关注自己的外表或公众形象。", d: "narcissism"},
+            {t: "我相信我注定要干一番大事业。", d: "narcissism"},
+            {t: "我很容易吸引别人的注意力。", d: "narcissism"},
+            {t: "如果别人批评我，我会本能地反击。", d: "narcissism"},
+            {t: "我经常幻想拥有无限的权力。", d: "narcissism"},
+            {t: "我很难忍受平庸的生活。", d: "narcissism"},
+
+            // --- 道德推脱 (Moral Disengagement) ---
+            {t: "为了更大的利益，稍微违反规则是可以接受的。", d: "moral_disengagement"},
+            {t: "如果大家都这么做，那这就不是错的。", d: "moral_disengagement"},
+            {t: "相比于那些大坏蛋，我做的一点小坏事不算什么。", d: "moral_disengagement"},
+            {t: "受害者往往是因为自己太蠢才被骗的。", d: "moral_disengagement"},
+            {t: "我只是听从指令，所以不需要负责。", d: "moral_disengagement"},
+            {t: "有些规则就是用来被打破的。", d: "moral_disengagement"},
+            {t: "胜者为王，历史是由胜利者书写的。", d: "moral_disengagement"}
+        ];
+
+        // 状态变量
+        let currentQIndex = 0;
+        let scores = {
+            greed: [], egoism: [], malevolence: [], self_centered: [], 
+            sadism: [], psychopathy: [], entitlement: [], narcissism: [], moral_disengagement: []
+        };
+
+        // 1. 开始测试
+        function startQuiz() {
+            document.getElementById('welcome-screen').style.display = 'none';
+            document.getElementById('quiz-screen').style.display = 'block';
+            loadQuestion();
+        }
+
+        // 2. 加载题目
+        function loadQuestion() {
+            const q = questions[currentQIndex];
+            document.getElementById('q-text').innerText = q.t;
+            document.getElementById('q-num').innerText = currentQIndex + 1;
+            
+            // 更新进度条
+            const progress = ((currentQIndex) / questions.length) * 100;
+            document.getElementById('progress').style.width = progress + "%";
+        }
+
+        // 3. 回答问题
+        function answer(value) {
+            const dim = questions[currentQIndex].d;
+            scores[dim].push(value);
+
+            currentQIndex++;
+            if (currentQIndex < questions.length) {
+                // 转场动画
+                const card = document.querySelector('.question-card');
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(-10px)';
+                
+                setTimeout(() => {
+                    loadQuestion();
+                    card.style.animation = 'none';
+                    card.offsetHeight; /* trigger reflow */
+                    card.style.animation = 'fadeIn 0.4s ease';
+                    card.style.opacity = '1';
+                    card.style.transform = 'translateY(0)';
+                }, 250);
+            } else {
+                showResults();
+            }
+        }
+
+        // 4. 结果处理
+        function showResults() {
+            document.getElementById('quiz-screen').style.display = 'none';
+            document.getElementById('result-screen').style.display = 'block';
+
+            let finalScores = {};
+            let totalSum = 0;
+            let totalCount = 0;
+
+            // 确保每个维度的顺序
+            const dimOrder = [
+                "greed", "egoism", "malevolence", "self_centered", 
+                "sadism", "psychopathy", "entitlement", "narcissism", "moral_disengagement"
+            ];
+
+            for (let key of dimOrder) {
+                const arr = scores[key];
+                const avg = arr.length > 0 ? arr.reduce((a, b) => a + b, 0) / arr.length : 1;
+                finalScores[key] = avg;
+                totalSum += arr.reduce((a, b) => a + b, 0);
+                totalCount += arr.length;
+            }
+
+            const totalScore = (totalSum / totalCount).toFixed(2);
+            document.getElementById('total-score').innerText = totalScore;
+
+            analyzeCharacter(totalScore, finalScores);
+            drawChart(finalScores, dimOrder);
+        }
+
+        // 5. 角色分析逻辑
+        function analyzeCharacter(dScore, dims) {
+            let charName = "";
+            let charDesc = "";
+
+            if (dScore >= 3.9) {
+                // 极高分：纯粹的黑暗
+                charName = "石矶娘娘";
+                charDesc = "你的D因子极高，如同《哪吒2》中深不可测的石矶娘娘。你拥有绝对的理性与冷酷，为了达成目的可以无视一切规则与道德。你洞察人性的弱点，并擅长将其转化为手中的棋子。这种力量让你强大，但也可能让你走向孤独的深渊。";
+            } else if (dScore >= 3.3) {
+                // 高分：区分特质
+                if (dims.narcissism > 3.5 || dims.entitlement > 3.5) {
+                    charName = "申公豹";
+                    charDesc = "你对应的是申公豹。你才华横溢却总感怀才不遇，这种“心理权利”的失衡让你内心充满不甘。你并非天生的恶人，但为了证明自己，你愿意游走在灰色的边缘，运用计谋来争取你认为应得的地位。";
+                } else if (dims.greed > 3.5 || dims.egoism > 3.5) {
+                    charName = "东海龙王（敖光）";
+                    charDesc = "你对应的是背负全族命运的龙王。你的“贪婪”并非为了享乐，而是为了某种更大的集体利益或安全感。为此，你变得极度现实和利己，甚至显得冷血。你的恶，是一种沉重而无可奈何的选择。";
+                } else {
+                    charName = "暴走哪吒";
+                    charDesc = "你对应的是魔丸爆发时的哪吒。你内心有一股破坏性的冲动（施虐倾向），对世俗的偏见充满愤怒。你不仅想要打破规则，甚至想要摧毁规则。这种力量若不加以控制，将会伤人伤己。";
+                }
+            } else if (dScore >= 2.5) {
+                // 中等分
+                if (dims.moral_disengagement > 2.8) {
+                    charName = "太乙真人";
+                    charDesc = "你对应太乙真人。你大体上是个好人，但偶尔会有小私心，遇到麻烦喜欢找借口（道德推脱）。你贪图安逸，但关键时刻分得清大是大非。你的黑暗面非常人性化，真实而不致命。";
+                } else {
+                    charName = "敖丙";
+                    charDesc = "你对应灵珠转世的敖丙。你本性善良，但容易受到环境和他人期望的裹挟。你在“做自己”和“满足他人期待”之间挣扎，偶尔被迫做出的违心之举，是你内心最大的痛苦来源。";
+                }
+            } else {
+                // 低分
+                charName = "李靖 / 殷夫人";
+                charDesc = "你的D因子非常低，对应守护者李靖或殷夫人。你拥有极强的责任感和同理心，几乎没有黑暗人格特质。在混乱的世界中，你是秩序与爱的维护者，愿意为了保护他人而牺牲自己。";
+            }
+
+            document.getElementById('char-name').innerText = charName;
+            document.getElementById('char-desc').innerText = charDesc;
+        }
+
+        // 6. 绘图
+        function drawChart(userScores, dimOrder) {
+            const chartDom = document.getElementById('radar-chart');
+            const myChart = echarts.init(chartDom);
+            
+            const userData = dimOrder.map(k => userScores[k].toFixed(2));
+            const avgData = [2.5, 2.8, 2.0, 2.6, 1.8, 2.1, 2.7, 2.9, 2.4]; 
+            const indicatorData = dimOrder.map(k => ({ name: dimensionMap[k], max: 5 }));
+
+            const option = {
+                color: ['#d32f2f', '#999'],
+                tooltip: {},
+                legend: {
+                    data: ['你的得分', '人群平均'],
+                    bottom: 0,
+                    selectedMode: false 
+                },
+                radar: {
+                    indicator: indicatorData,
+                    shape: 'circle',
+                    splitNumber: 4,
+                    axisName: {
+                        color: '#666',
+                        fontSize: 11
+                    },
+                    splitArea: {
+                        areaStyle: {
+                            color: ['#ffffff', '#f7f9fc']
+                        }
+                    },
+                    axisLine: { lineStyle: { color: '#e0e0e0' } },
+                    splitLine: { lineStyle: { color: '#e0e0e0' } }
+                },
+                series: [{
+                    type: 'radar',
+                    data: [
+                        {
+                            value: userData,
+                            name: '你的得分',
+                            symbol: 'circle',
+                            symbolSize: 6,
+                            areaStyle: {
+                                color: new echarts.graphic.RadialGradient(0.1, 0.6, 1, [
+                                    { color: 'rgba(211, 47, 47, 0.2)', offset: 0 },
+                                    { color: 'rgba(211, 47, 47, 0.7)', offset: 1 }
+                                ])
+                            },
+                            lineStyle: { width: 3 }
+                        },
+                        {
+                            value: avgData,
+                            name: '人群平均',
+                            symbol: 'none',
+                            lineStyle: { type: 'dashed', width: 1 },
+                            areaStyle: { opacity: 0 }
+                        }
+                    ]
+                }]
+            };
+
+            myChart.setOption(option);
+            window.addEventListener('resize', () => myChart.resize());
+        }
+    </script>
+</body>
+</html>
